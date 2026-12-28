@@ -764,6 +764,24 @@ button:disabled { cursor: default; }
 
 .scene-actions .btn { padding-inline: 8px; }
 
+/* Три кнопки: на узком экране прокрутка занимает отдельный ряд */
+.btn-spin { border-color: var(--brass); color: var(--brass-light); }
+
+.can-spin .scene-actions {
+  grid-auto-flow: row;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-content: end;
+  min-height: 120px;
+}
+
+.can-spin .btn-spin { grid-column: 1 / -1; min-height: 48px; }
+.can-spin #fire-next { grid-column: 1 / -1; }
+
+@media (min-width: 560px) {
+  .can-spin .scene-actions { grid-template-columns: repeat(3, minmax(0, 1fr)); max-width: 680px; min-height: 0; }
+  .can-spin .btn-spin { grid-column: auto; min-height: 60px; }
+}
+
 .scene-flash, .scene-red {
   position: fixed;
   inset: 0;
@@ -886,10 +904,22 @@ button:disabled { cursor: default; }
   .scene-mid { min-height: 104px; }
   .scene-drum { width: 81px; height: 84px; }
   .result-word { font-size: clamp(2.8rem, 9vh, 4rem); }
+  .can-spin .gun { width: 38vh; }
+  .can-spin .scene-mid { min-height: 92px; }
   .loading .scene-inner { gap: 10px; }
   .loading .scene-mid { min-height: 40px; }
   .loading .gun { width: 36vh; }
   .loading .scene-drum { width: 27vh; }
+}
+
+/* Совсем низкий экран с тремя кнопками: барабан должен быть виден целиком */
+@media (max-height: 620px) and (max-width: 559px) {
+  .can-spin .scene-inner { gap: 4px; padding-top: 10px; }
+  .can-spin .duel { margin-top: 2px; }
+  .can-spin .gun { width: 30vh; }
+  .can-spin .scene-mid { min-height: 88px; }
+  .can-spin .result-word { font-size: 2.6rem; }
+  .can-spin .scene-drum { width: 62px; height: 64px; }
 }
 
 /* Телефон, повёрнутый набок: револьвер слева, управление справа */
@@ -908,6 +938,8 @@ button:disabled { cursor: default; }
   .scene:not(.loading) .scene-mid { grid-column: 2; min-height: 84px; }
   .scene:not(.loading) .scene-drum { grid-column: 2; width: 72px; height: 74px; }
   .scene:not(.loading) .scene-actions { grid-column: 2; }
+  .scene.can-spin .gun { grid-row: 2 / 4; width: min(100%, 84vh); }
+  .scene.can-spin .scene-actions { grid-column: 1 / -1; }
   .result-word { font-size: 3rem; }
   .loading .scene-inner { display: grid; grid-template-columns: 1fr 1fr; justify-items: center; align-content: space-evenly; }
   .loading .scene-top, .loading .scene-mid { grid-column: 1 / -1; }

@@ -168,10 +168,10 @@
               <span>Показывать количество сделанных выстрелов</span>
             </label>
             <label class="check">
-              <input id="spin-each" type="checkbox" aria-labelledby="spin-each-name" aria-describedby="spin-each-note">
+              <input id="allow-spin" type="checkbox" aria-labelledby="allow-spin-name" aria-describedby="allow-spin-note">
               <span>
-                <span id="spin-each-name">Крутить барабан перед каждым выстрелом</span>
-                <span id="spin-each-note" class="check-note">Патроны перемешиваются, и угадать их положение нельзя</span>
+                <span id="allow-spin-name">Разрешить крутить барабан</span>
+                <span id="allow-spin-note" class="check-note">Перед выстрелом игрок может перемешать патроны</span>
               </span>
             </label>
           </section>
@@ -329,6 +329,7 @@
       <svg id="scene-drum" class="drum scene-drum" viewBox="-104 -112 208 216" aria-hidden="true" focusable="false"></svg>
 
       <div id="scene-actions" class="scene-actions">
+        <button id="spin" class="btn btn-quiet btn-big btn-spin" type="button" hidden>Крутить барабан</button>
         <button id="fire-cancel" class="btn btn-quiet btn-big" type="button">Отмена</button>
         <button id="fire" class="btn btn-red btn-big" type="button">Выстрелить</button>
         <button id="fire-next" class="btn btn-brass btn-big" type="button" hidden>Продолжить</button>

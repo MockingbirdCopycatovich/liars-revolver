@@ -150,7 +150,7 @@
       loadGun(player, bullets);
       return player;
     });
-    return { mode, bullets, show, spin, players, alive: players.length, pending: null };
+    return { mode, bullets, show, spin, players, alive: players.length, spun: null, pending: null };
   }
 
   function canShoot(state, shooter, target) {
@@ -160,12 +160,22 @@
     return state.mode === 'catcher' || shooter === target;
   }
 
+  /**
+   * Прокрутка по желанию стрелка, один раз перед выстрелом. Перемешивает только
+   * оставшиеся патроны: израсходованные не возвращаются, счётчик не меняется.
+   */
+  function spinGun(state, shooter, target) {
+    if (!state.spin || state.spun || !canShoot(state, shooter, target)) return false;
+    const player = state.players[shooter];
+    scatterRounds(player, roundsLeft(player));
+    state.spun = { shooter, target };
+    return true;
+  }
+
   /** Единственное место, где решается исход. Анимация только показывает его. */
   function resolveShot(state, shooter, target) {
     const s = state.players[shooter];
     const t = state.players[target];
-    // Прокрутка перемешивает только оставшиеся патроны, израсходованные не возвращаются.
-    if (state.spin) scatterRounds(s, roundsLeft(s));
     const live = ((s.mask >> s.at) & 1) === 1;
     let reload = false;
 
@@ -181,6 +191,7 @@
         reload = true;
       }
     }
+    state.spun = null;
     state.pending = { shooter, target, live, reload };
     return state.pending;
   }
@@ -196,6 +207,7 @@
       bullets: game.bullets,
       show: game.show,
       spin: game.spin,
+      spun: game.spun,
       pending: game.pending,
       players: game.players.map((p) => [p.name, p.alive ? 1 : 0, p.shots, p.mask, p.at]),
     });
@@ -212,7 +224,7 @@
       if (!raw || !Object.hasOwn(MODES, raw.mode) || !int(raw.bullets, 1, CHAMBERS - 1)) return null;
       if (!Array.isArray(raw.players) || raw.players.length < MIN_PLAYERS) return null;
 
-      // В сохранениях без этой настройки прокрутка выключена.
+      // В сохранениях без этой настройки прокрутка запрещена.
       const spin = raw.spin === true;
       const maxShots = spin ? Number.MAX_SAFE_INTEGER : CHAMBERS;
       const players = raw.players.map(([name, alive, shots, mask, at]) => {
@@ -231,7 +243,15 @@
         if (!int(shooter, 0, last) || !int(target, 0, last)) return null;
         pending = { shooter, target, live: live === true, reload: reload === true };
       }
-      return { mode: raw.mode, bullets: raw.bullets, show: raw.show === true, spin, players, alive, pending };
+      const state = {
+        mode: raw.mode, bullets: raw.bullets, show: raw.show === true, spin, players, alive, spun: null, pending,
+      };
+      if (raw.spun && !pending) {
+        const { shooter, target } = raw.spun;
+        if (!canShoot(state, shooter, target)) return null;
+        state.spun = { shooter, target };
+      }
+      return state;
     } catch {
       return null;
     }
@@ -729,7 +749,9 @@
 
   function setBusy(value) {
     busy = value;
-    for (const id of ['fire', 'fire-cancel', 'fire-next']) $(id).disabled = value;
+    $('fire').disabled = $('fire-next').disabled = value;
+    // После прокрутки остаётся только выстрел.
+    $('spin').disabled = $('fire-cancel').disabled = value || Boolean(game?.spun);
     syncInert();
   }
 
@@ -917,7 +939,7 @@
     document.querySelector(`input[name="bullets"][value="${lobby.bullets}"]`).checked = true;
     document.querySelector(`input[name="mode"][value="${lobby.mode}"]`).checked = true;
     $('show-shots').checked = lobby.show;
-    $('spin-each').checked = lobby.spin;
+    $('allow-spin').checked = lobby.spin;
     showBullets();
     nameList.set(0, true);
     setCount(lobby.count);
@@ -1018,7 +1040,7 @@
   }
 
   function pickCard(index) {
-    if (busy || openLayer || !game || game.pending || game.alive < 2) return;
+    if (busy || openLayer || !game || game.pending || game.spun || game.alive < 2) return;
     if (!game.players[index]?.alive) return;
     if (game.mode === 'caught') openShot(index, index);
     else openPicker(index);
@@ -1089,6 +1111,8 @@
     $('result-text').textContent = '';
     $('scene-actions').hidden = Boolean(loading);
     $('fire').hidden = $('fire-cancel').hidden = false;
+    $('spin').hidden = !game.spin;
+    scene.classList.toggle('can-spin', game.spin && !loading);
     $('fire-next').hidden = true;
     gun.reset();
   }
@@ -1111,19 +1135,37 @@
     await sleep(700);
   }
 
+  function aimNote() {
+    if (game.spun) return 'Патроны перемешаны. Осталось нажать.';
+    return game.spin
+      ? 'Прокрутите барабан или стреляйте сразу.'
+      : 'Барабан уже остановился. Осталось нажать.';
+  }
+
+  /** Сцена перед выстрелом. После обновления страницы открывается и с уже прокрученным барабаном. */
   function openShot(shooter, target) {
     if (busy || !canShoot(game, shooter, target)) return;
     aim = { shooter, target };
     setupShot(shooter, target);
-    $('scene-note').textContent = game.spin
-      ? 'Сначала барабан прокрутится, потом выстрел.'
-      : 'Барабан уже остановился. Осталось нажать.';
+    $('scene-note').textContent = aimNote();
     setBusy(false);
     openOverlay('scene');
   }
 
+  async function spinBeforeShot() {
+    if (busy || !aim || !spinGun(game, aim.shooter, aim.target)) return;
+    saveGame();   // новое положение записано до первого кадра анимации
+    setBusy(true);
+    $('scene').focus({ preventScroll: true });
+    $('scene-note').textContent = '';
+    await animateSpin();
+    $('scene-note').textContent = aimNote();
+    setBusy(false);
+    $('fire').focus({ preventScroll: true });
+  }
+
   function cancelShot() {
-    if (busy || !aim) return;
+    if (busy || !aim || game.spun) return;
     const { shooter } = aim;
     aim = null;
     if (game.mode === 'catcher') {
@@ -1148,7 +1190,7 @@
   }
 
   function offerNext() {
-    $('fire').hidden = $('fire-cancel').hidden = true;
+    $('fire').hidden = $('fire-cancel').hidden = $('spin').hidden = true;
     $('fire-next').hidden = false;
     setBusy(false);
     $('fire-next').focus({ preventScroll: true });
@@ -1164,7 +1206,6 @@
     $('scene').focus({ preventScroll: true });
     $('scene-note').textContent = '';
 
-    if (game.spin) await animateSpin();
     await animateTension();
     showResult(shot, true);
     await (shot.live ? animateBang() : animateBlank());
@@ -1316,7 +1357,7 @@
     lobby.show = event.target.checked;
     saveLobby();
   });
-  $('spin-each').addEventListener('change', (event) => {
+  $('allow-spin').addEventListener('change', (event) => {
     lobby.spin = event.target.checked;
     saveLobby();
   });
@@ -1344,6 +1385,7 @@
   $('picker-search').addEventListener('input', filterTargets);
   $('picker-cancel').addEventListener('click', cancelPicker);
 
+  $('spin').addEventListener('click', spinBeforeShot);
   $('fire').addEventListener('click', fire);
   $('fire-cancel').addEventListener('click', cancelShot);
   $('fire-next').addEventListener('click', finishShot);
@@ -1368,6 +1410,9 @@
   } else if (game.pending) {
     openTable();
     resumeShot();
+  } else if (game.spun) {
+    openTable();
+    openShot(game.spun.shooter, game.spun.target);
   } else if (game.alive === 1) {
     openWinner();
   } else {
