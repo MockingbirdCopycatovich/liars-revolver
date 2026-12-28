@@ -364,6 +364,8 @@ button:disabled { cursor: default; }
   accent-color: var(--brass);
 }
 
+.check-note { display: block; color: var(--muted); }
+
 .names-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
 .names-head .link { margin-top: -8px; }
 

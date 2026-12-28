@@ -119,27 +119,38 @@
 
   /* ═════════ Револьвер и правила ═════════ */
 
-  /** Заряжает револьвер: mask — биты камор с патронами, at — текущая камора. */
-  function loadGun(player, bullets) {
+  /** Раскладывает патроны случайно: mask — биты камор с патронами, at — текущая камора. */
+  function scatterRounds(player, rounds) {
     const order = [0, 1, 2, 3, 4, 5];
     let mask = 0;
-    for (let i = 0; i < bullets; i++) {
+    for (let i = 0; i < rounds; i++) {
       const j = i + randomInt(CHAMBERS - i);
       [order[i], order[j]] = [order[j], order[i]];
       mask |= 1 << order[i];
     }
     player.mask = mask;
     player.at = randomInt(CHAMBERS);
+  }
+
+  function roundsLeft(player) {
+    let count = 0;
+    for (let i = 0; i < CHAMBERS; i++) count += (player.mask >> i) & 1;
+    return count;
+  }
+
+  /** Полная зарядка до количества пуль из лобби. */
+  function loadGun(player, bullets) {
+    scatterRounds(player, bullets);
     player.shots = 0;
   }
 
-  function createGame({ names, bullets, mode, show }) {
+  function createGame({ names, bullets, mode, show, spin }) {
     const players = names.map((name) => {
       const player = { name, alive: true, shots: 0, mask: 0, at: 0 };
       loadGun(player, bullets);
       return player;
     });
-    return { mode, bullets, show, players, alive: players.length, pending: null };
+    return { mode, bullets, show, spin, players, alive: players.length, pending: null };
   }
 
   function canShoot(state, shooter, target) {
@@ -153,6 +164,8 @@
   function resolveShot(state, shooter, target) {
     const s = state.players[shooter];
     const t = state.players[target];
+    // Прокрутка перемешивает только оставшиеся патроны, израсходованные не возвращаются.
+    if (state.spin) scatterRounds(s, roundsLeft(s));
     const live = ((s.mask >> s.at) & 1) === 1;
     let reload = false;
 
@@ -163,7 +176,7 @@
     if (live) {
       t.alive = false;
       state.alive -= 1;
-      if (state.mode === 'catcher' && s.alive && state.alive > 1) {
+      if (state.mode === 'catcher' && s.alive && state.alive > 1 && roundsLeft(s) === 0) {
         loadGun(s, state.bullets);
         reload = true;
       }
@@ -182,6 +195,7 @@
       mode: game.mode,
       bullets: game.bullets,
       show: game.show,
+      spin: game.spin,
       pending: game.pending,
       players: game.players.map((p) => [p.name, p.alive ? 1 : 0, p.shots, p.mask, p.at]),
     });
@@ -198,8 +212,11 @@
       if (!raw || !Object.hasOwn(MODES, raw.mode) || !int(raw.bullets, 1, CHAMBERS - 1)) return null;
       if (!Array.isArray(raw.players) || raw.players.length < MIN_PLAYERS) return null;
 
+      // В сохранениях без этой настройки прокрутка выключена.
+      const spin = raw.spin === true;
+      const maxShots = spin ? Number.MAX_SAFE_INTEGER : CHAMBERS;
       const players = raw.players.map(([name, alive, shots, mask, at]) => {
-        const ok = typeof name === 'string' && name && int(alive, 0, 1) && int(shots, 0, CHAMBERS)
+        const ok = typeof name === 'string' && name && int(alive, 0, 1) && int(shots, 0, maxShots)
           && int(mask, 0, 63) && int(at, 0, CHAMBERS - 1);
         if (!ok) throw new Error('bad player');
         return { name, alive: alive === 1, shots, mask, at };
@@ -214,7 +231,7 @@
         if (!int(shooter, 0, last) || !int(target, 0, last)) return null;
         pending = { shooter, target, live: live === true, reload: reload === true };
       }
-      return { mode: raw.mode, bullets: raw.bullets, show: raw.show === true, players, alive, pending };
+      return { mode: raw.mode, bullets: raw.bullets, show: raw.show === true, spin, players, alive, pending };
     } catch {
       return null;
     }
@@ -601,8 +618,7 @@
       sound.play('insert');
       await sleep(500);
       sceneDrum.clear();
-      await tween(500, (k) => gun.turn(easeInOut(k) * STEP));
-      sound.play('lock');
+      await animateSpin();
       return;
     }
 
@@ -614,6 +630,17 @@
       });
       sound.play('insert');
     }));
+
+    await animateSpin();
+  }
+
+  /** Прокрутка: разгон, замедление, чёткая остановка. Не зависит от исхода. */
+  async function animateSpin() {
+    if (calm.matches) {
+      await tween(500, (k) => gun.turn(easeInOut(k) * STEP));
+      sound.play('lock');
+      return;
+    }
 
     const total = 360 * 4;
     let before = 0;
@@ -775,7 +802,7 @@
 
   /* ═════════ Экран 1. Лобби ═════════ */
 
-  const lobby = { count: MIN_PLAYERS, names: [], bullets: 1, mode: 'caught', show: true };
+  const lobby = { count: MIN_PLAYERS, names: [], bullets: 1, mode: 'caught', show: true, spin: false };
 
   function cleanName(raw) {
     const text = String(raw ?? '')
@@ -798,6 +825,7 @@
     if (Number.isInteger(raw.bullets) && raw.bullets >= 1 && raw.bullets < CHAMBERS) lobby.bullets = raw.bullets;
     if (Object.hasOwn(MODES, raw.mode)) lobby.mode = raw.mode;
     if (typeof raw.show === 'boolean') lobby.show = raw.show;
+    if (typeof raw.spin === 'boolean') lobby.spin = raw.spin;
   }
 
   const saveLobby = () => writeStore(KEY_LOBBY, lobby);
@@ -889,6 +917,7 @@
     document.querySelector(`input[name="bullets"][value="${lobby.bullets}"]`).checked = true;
     document.querySelector(`input[name="mode"][value="${lobby.mode}"]`).checked = true;
     $('show-shots').checked = lobby.show;
+    $('spin-each').checked = lobby.spin;
     showBullets();
     nameList.set(0, true);
     setCount(lobby.count);
@@ -909,6 +938,7 @@
       bullets: lobby.bullets,
       mode: lobby.mode,
       show: lobby.show,
+      spin: lobby.spin,
     });
   }
 
@@ -936,7 +966,11 @@
     card.disabled = !player.alive;
     card.classList.toggle('dead', !player.alive);
     card.querySelector('.card-status').textContent = player.alive ? 'Жив' : 'Мёртв';
-    if (game.show) card.querySelector('.card-shots').textContent = `Выстрелов: ${player.shots}/${CHAMBERS}`;
+    if (game.show) {
+      // С прокруткой выстрелов из одного револьвера бывает больше шести.
+      const limit = game.spin ? '' : `/${CHAMBERS}`;
+      card.querySelector('.card-shots').textContent = `Выстрелов: ${player.shots}${limit}`;
+    }
   }
 
   function filterCards() {
@@ -1081,7 +1115,9 @@
     if (busy || !canShoot(game, shooter, target)) return;
     aim = { shooter, target };
     setupShot(shooter, target);
-    $('scene-note').textContent = 'Барабан уже остановился. Осталось нажать.';
+    $('scene-note').textContent = game.spin
+      ? 'Сначала барабан прокрутится, потом выстрел.'
+      : 'Барабан уже остановился. Осталось нажать.';
     setBusy(false);
     openOverlay('scene');
   }
@@ -1128,6 +1164,7 @@
     $('scene').focus({ preventScroll: true });
     $('scene-note').textContent = '';
 
+    if (game.spin) await animateSpin();
     await animateTension();
     showResult(shot, true);
     await (shot.live ? animateBang() : animateBlank());
@@ -1202,6 +1239,7 @@
       bullets: game.bullets,
       mode: game.mode,
       show: game.show,
+      spin: game.spin,
     });
   }
 
@@ -1276,6 +1314,10 @@
   });
   $('show-shots').addEventListener('change', (event) => {
     lobby.show = event.target.checked;
+    saveLobby();
+  });
+  $('spin-each').addEventListener('change', (event) => {
+    lobby.spin = event.target.checked;
     saveLobby();
   });
   $('start').addEventListener('click', startFromLobby);
