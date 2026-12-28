@@ -1,0 +1,349 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#140b07">
+  <meta name="description" content="Помощник для карточной игры на блеф: револьвер и учёт выживших на одном устройстве.">
+  <title>Бар лжецов</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-50 -50 100 100'%3E%3Ccircle r='48' fill='%23c79a4b'/%3E%3Cg fill='%23170d08'%3E%3Ccircle cy='-28' r='11'/%3E%3Ccircle cy='28' r='11'/%3E%3Ccircle cx='24' cy='-14' r='11'/%3E%3Ccircle cx='24' cy='14' r='11'/%3E%3Ccircle cx='-24' cy='-14' r='11'/%3E%3Ccircle cx='-24' cy='14' r='11'/%3E%3C/g%3E%3C/svg%3E">
+  <link rel="stylesheet" href="style.css">
+  <script src="script.js" defer></script>
+</head>
+<body>
+
+  <!-- Общие градиенты для всех рисунков -->
+  <svg class="defs" width="0" height="0" aria-hidden="true" focusable="false">
+    <defs>
+      <linearGradient id="g-steel" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stop-color="#b9ac98"/>
+        <stop offset=".14" stop-color="#7d766d"/>
+        <stop offset=".5" stop-color="#47443f"/>
+        <stop offset=".85" stop-color="#23211f"/>
+        <stop offset="1" stop-color="#3a3531"/>
+      </linearGradient>
+      <linearGradient id="g-frame" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stop-color="#9c9080"/>
+        <stop offset=".12" stop-color="#5f5952"/>
+        <stop offset=".6" stop-color="#37332f"/>
+        <stop offset="1" stop-color="#1f1c1a"/>
+      </linearGradient>
+      <linearGradient id="g-cylinder" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stop-color="#2b2825"/>
+        <stop offset=".24" stop-color="#b3a793"/>
+        <stop offset=".4" stop-color="#7a736a"/>
+        <stop offset=".72" stop-color="#3b3834"/>
+        <stop offset="1" stop-color="#151311"/>
+      </linearGradient>
+      <linearGradient id="g-flute" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stop-color="#0f0d0c"/>
+        <stop offset=".7" stop-color="#2d2a27"/>
+        <stop offset="1" stop-color="#8d8372"/>
+      </linearGradient>
+      <linearGradient id="g-grip" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0" stop-color="#8a4a26"/>
+        <stop offset=".45" stop-color="#5d2c15"/>
+        <stop offset="1" stop-color="#2e140a"/>
+      </linearGradient>
+      <linearGradient id="g-brass" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stop-color="#f3d899"/>
+        <stop offset=".45" stop-color="#c79a4b"/>
+        <stop offset="1" stop-color="#7a5524"/>
+      </linearGradient>
+      <radialGradient id="g-drum">
+        <stop offset="0" stop-color="#6d675f"/>
+        <stop offset=".7" stop-color="#4a4641"/>
+        <stop offset=".93" stop-color="#37332f"/>
+        <stop offset="1" stop-color="#8f8576"/>
+      </radialGradient>
+      <radialGradient id="g-hole" cx=".5" cy=".6" r=".6">
+        <stop offset="0" stop-color="#1b1613"/>
+        <stop offset="1" stop-color="#050403"/>
+      </radialGradient>
+      <radialGradient id="g-round" cx=".4" cy=".35" r=".75">
+        <stop offset="0" stop-color="#ffe9b4"/>
+        <stop offset=".45" stop-color="#d2a453"/>
+        <stop offset="1" stop-color="#75501f"/>
+      </radialGradient>
+      <radialGradient id="g-flash">
+        <stop offset="0" stop-color="#fffbe6"/>
+        <stop offset=".35" stop-color="#ffd87a"/>
+        <stop offset=".75" stop-color="#f08a2c"/>
+        <stop offset="1" stop-color="#c8431a" stop-opacity="0"/>
+      </radialGradient>
+      <linearGradient id="g-gloss" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stop-color="#ffe2a8" stop-opacity=".42"/>
+        <stop offset=".45" stop-color="#ffe2a8" stop-opacity="0"/>
+        <stop offset="1" stop-color="#000" stop-opacity=".38"/>
+      </linearGradient>
+      <linearGradient id="g-shade" x1="0" y1="0" x2="1" y2="0">
+        <stop offset="0" stop-color="#4a1712"/>
+        <stop offset=".35" stop-color="#97382b"/>
+        <stop offset=".7" stop-color="#6e251c"/>
+        <stop offset="1" stop-color="#34100c"/>
+      </linearGradient>
+    </defs>
+  </svg>
+
+  <button id="sound" class="sound" type="button" aria-pressed="true" aria-label="Звук">
+    <svg viewBox="0 0 32 32" aria-hidden="true" focusable="false">
+      <path d="M5 12h5l7-6v20l-7-6H5z" fill="currentColor"/>
+      <g class="sound-waves" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round">
+        <path d="M21 12c2 2.4 2 5.6 0 8"/>
+        <path d="M24.5 8.5c4 4.4 4 10.6 0 15"/>
+      </g>
+      <path class="sound-off" d="M21 12l8 8m0-8l-8 8" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/>
+    </svg>
+  </button>
+
+  <p id="notice" class="notice" role="status" hidden></p>
+
+  <div id="app">
+
+    <!-- ЭКРАН 1. ЛОББИ -->
+    <main id="lobby" class="screen lobby" hidden>
+      <header class="sign">
+        <svg class="lamp" viewBox="0 0 200 120" aria-hidden="true" focusable="false">
+          <path d="M100 0V44" stroke="#2c1c12" stroke-width="4"/>
+          <path d="M88 40h24l3 12H85z" fill="url(#g-brass)"/>
+          <path d="M84 52h32c10 10 40 20 50 46H34c10-26 40-36 50-46z" fill="url(#g-shade)"/>
+          <path d="M34 98h132l2 6H32z" fill="url(#g-brass)"/>
+          <ellipse cx="100" cy="106" rx="26" ry="9" fill="#fff0c4"/>
+        </svg>
+        <h1>Бар лжецов</h1>
+        <p>Карты на столе настоящие. Револьвер здесь.</p>
+      </header>
+
+      <div class="lobby-grid">
+        <div class="lobby-rules">
+
+          <section class="panel" aria-labelledby="count-title">
+            <h2 id="count-title">Сколько игроков</h2>
+            <div class="stepper">
+              <button id="count-minus" class="step" type="button" aria-label="Убрать игрока">−</button>
+              <input id="count" type="text" inputmode="numeric" autocomplete="off" maxlength="6" value="2" aria-labelledby="count-title">
+              <button id="count-plus" class="step" type="button" aria-label="Добавить игрока">+</button>
+            </div>
+          </section>
+
+          <section class="panel">
+            <h2 id="bullets-title">Пуль в барабане</h2>
+            <div class="bullets">
+              <svg id="lobby-drum" class="drum" viewBox="-104 -104 208 208" aria-hidden="true" focusable="false"></svg>
+              <div class="bullets-pick">
+                <div id="bullets" class="segments" role="radiogroup" aria-labelledby="bullets-title">
+                  <label><input type="radio" name="bullets" value="1"><span>1</span></label>
+                  <label><input type="radio" name="bullets" value="2"><span>2</span></label>
+                  <label><input type="radio" name="bullets" value="3"><span>3</span></label>
+                  <label><input type="radio" name="bullets" value="4"><span>4</span></label>
+                  <label><input type="radio" name="bullets" value="5"><span>5</span></label>
+                </div>
+                <p id="bullets-note" class="note"></p>
+              </div>
+            </div>
+          </section>
+
+          <section class="panel">
+            <h2 id="mode-title">Режим</h2>
+            <div class="modes" role="radiogroup" aria-labelledby="mode-title">
+              <label class="mode">
+                <input type="radio" name="mode" value="caught">
+                <span class="mode-body">
+                  <span class="mode-name">Поймали на лжи</span>
+                  <span class="mode-text">Тебя поймали на лжи? Бери револьвер и стреляй в себя. Повезёт — останешься за столом.</span>
+                  <span class="mode-mark" aria-hidden="true">Выбран</span>
+                </span>
+              </label>
+              <label class="mode">
+                <input type="radio" name="mode" value="catcher">
+                <span class="mode-body">
+                  <span class="mode-name">Поймал лжеца</span>
+                  <span class="mode-text">Поймал лжеца? Револьвер твой: стреляй в любого живого игрока или в себя.</span>
+                  <span class="mode-mark" aria-hidden="true">Выбран</span>
+                </span>
+              </label>
+            </div>
+            <label class="check">
+              <input id="show-shots" type="checkbox">
+              <span>Показывать количество сделанных выстрелов</span>
+            </label>
+          </section>
+        </div>
+
+        <section class="panel lobby-names" aria-labelledby="names-title">
+          <div class="names-head">
+            <h2 id="names-title">Имена</h2>
+            <button id="names-clear" class="link" type="button" hidden>Очистить имена</button>
+          </div>
+          <ol id="names" class="names"></ol>
+        </section>
+      </div>
+
+      <div class="start-bar">
+        <p id="lobby-error" class="error" role="alert"></p>
+        <button id="start" class="btn btn-brass btn-big" type="button">Начать игру</button>
+      </div>
+    </main>
+
+    <!-- ЭКРАН 2. ИГРА -->
+    <main id="game" class="screen game" hidden>
+      <header class="game-head">
+        <div class="game-info">
+          <h1 id="game-mode"></h1>
+          <p id="game-alive" class="alive" role="status"></p>
+        </div>
+        <button id="end" class="btn btn-quiet" type="button">Завершить игру</button>
+      </header>
+      <p id="game-hint" class="hint" tabindex="-1"></p>
+      <div id="game-search-row" class="search-row" hidden>
+        <input id="game-search" class="search" type="search" autocomplete="off" placeholder="Найти игрока" aria-label="Поиск по имени">
+      </div>
+      <ul id="cards" class="cards"></ul>
+      <p id="cards-empty" class="empty" hidden>Никого с таким именем нет.</p>
+    </main>
+
+    <!-- ЭКРАН 3. ПОБЕДИТЕЛЬ -->
+    <main id="winner" class="screen winner" hidden>
+      <div class="winner-rays" aria-hidden="true"></div>
+      <div class="winner-box">
+        <p class="winner-over">Победитель</p>
+        <h1 id="winner-name" class="winner-name" tabindex="-1"></h1>
+        <p class="winner-under">Последний живой за столом</p>
+        <div class="winner-actions">
+          <button id="again" class="btn btn-brass btn-big" type="button">Сыграть ещё раз</button>
+          <button id="new-lobby" class="btn btn-quiet btn-big" type="button">Новое лобби</button>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <!-- ВЫБОР ЦЕЛИ -->
+  <div id="picker" class="overlay picker" role="dialog" aria-modal="true" aria-labelledby="picker-title" tabindex="-1" hidden>
+    <div class="sheet">
+      <h2 id="picker-title"></h2>
+      <p class="hint">Выберите, в кого стрелять.</p>
+      <button id="picker-self" class="target target-self" type="button">
+        <span class="target-main">В себя</span>
+        <span id="picker-self-name" class="target-sub"></span>
+      </button>
+      <div id="picker-search-row" class="search-row" hidden>
+        <input id="picker-search" class="search" type="search" autocomplete="off" placeholder="Найти цель" aria-label="Поиск цели по имени">
+      </div>
+      <ul id="targets" class="targets"></ul>
+      <p id="targets-empty" class="empty" hidden>Никого с таким именем нет.</p>
+      <div class="sheet-foot">
+        <button id="picker-cancel" class="btn btn-quiet btn-big" type="button">Отмена</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- СЦЕНА С РЕВОЛЬВЕРОМ -->
+  <div id="scene" class="overlay scene" role="dialog" aria-modal="true" aria-labelledby="scene-title" tabindex="-1" hidden>
+    <div id="scene-red" class="scene-red" aria-hidden="true"></div>
+    <div id="scene-inner" class="scene-inner">
+      <div class="scene-top">
+        <h2 id="scene-title" class="scene-title"></h2>
+        <div id="duel" class="duel">
+          <p class="duel-side">
+            <span id="duel-role" class="duel-role"></span>
+            <span class="duel-name"><span id="duel-shooter" class="strike"></span></span>
+          </p>
+          <svg id="duel-arrow" class="duel-arrow" viewBox="0 0 48 20" aria-hidden="true" focusable="false">
+            <path d="M2 10h40M34 3l9 7-9 7" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+          <p id="duel-to" class="duel-side duel-to">
+            <span class="duel-role">Цель</span>
+            <span class="duel-name"><span id="duel-target" class="strike"></span></span>
+          </p>
+        </div>
+      </div>
+
+      <svg id="gun" class="gun" viewBox="80 50 560 330" aria-hidden="true" focusable="false">
+        <defs>
+          <clipPath id="clip-cylinder"><rect x="217" y="94" width="108" height="96" rx="7"/></clipPath>
+        </defs>
+        <g id="gun-body">
+          <!-- курок -->
+          <g id="gun-hammer">
+            <path d="M176 178L174 124C173 110 164 103 146 101C139 100 136 92 142 88C162 82 186 88 196 104L212 110V122L204 128V178Z" fill="url(#g-steel)" stroke="#15110e" stroke-width="2"/>
+            <path d="M146 93l3 7M153 91l3 8M160 91l2 8" stroke="#1c1815" stroke-width="2" stroke-linecap="round"/>
+          </g>
+          <!-- спусковой крючок и скоба -->
+          <g id="gun-trigger">
+            <path d="M260 200C276 222 274 244 258 258C254 260 250 256 252 252C260 238 258 222 246 206Z" fill="url(#g-steel)" stroke="#15110e" stroke-width="2"/>
+          </g>
+          <path d="M234 212C228 262 258 282 288 276C316 270 324 240 318 206" fill="none" stroke="#15110e" stroke-width="13"/>
+          <path d="M234 212C228 262 258 282 288 276C316 270 324 240 318 206" fill="none" stroke="#5a544d" stroke-width="8"/>
+          <path d="M232 226C232 262 260 279 287 273" fill="none" stroke="#a89b88" stroke-width="2" opacity=".6"/>
+          <!-- ствол -->
+          <path d="M338 130H528C540 130 542 140 534 148H338Z" fill="url(#g-steel)" stroke="#15110e" stroke-width="2"/>
+          <rect x="336" y="91" width="264" height="41" rx="3" fill="url(#g-steel)" stroke="#15110e" stroke-width="2"/>
+          <path d="M336 83H596V92H336Z" fill="#4b4640" stroke="#15110e" stroke-width="2"/>
+          <path d="M562 84L582 65H592L594 84Z" fill="#3a3632" stroke="#15110e" stroke-width="2"/>
+          <path d="M584 68h6l1 8h-7z" fill="url(#g-brass)"/>
+          <rect x="595" y="88" width="11" height="47" rx="3" fill="url(#g-steel)" stroke="#15110e" stroke-width="2"/>
+          <path d="M350 104H585" stroke="#f3d899" stroke-width="2" opacity=".28" stroke-linecap="round"/>
+          <!-- барабан, вид сбоку: желобки перерисовываются при вращении -->
+          <g clip-path="url(#clip-cylinder)">
+            <rect x="217" y="94" width="108" height="96" fill="url(#g-cylinder)"/>
+            <g id="gun-flutes"></g>
+            <path d="M223 94V190M319 94V190" stroke="#0d0b0a" stroke-width="2" opacity=".55"/>
+          </g>
+          <rect x="217" y="94" width="108" height="96" rx="7" fill="none" stroke="#15110e" stroke-width="2"/>
+          <!-- рукоять -->
+          <path d="M176 200C168 238 138 280 112 322C102 340 110 354 130 358L176 366C192 368 200 358 202 344C206 306 218 266 246 226L240 204Z" fill="url(#g-grip)" stroke="#15110e" stroke-width="2.5"/>
+          <path d="M182 226C174 256 148 296 128 332M202 236C188 268 168 304 156 344M222 236C202 268 188 306 180 350" fill="none" stroke="#1e0c06" stroke-width="2.5" opacity=".45" stroke-linecap="round"/>
+          <path d="M178 208C170 242 142 284 118 324" fill="none" stroke="#d18a55" stroke-width="2.5" opacity=".45" stroke-linecap="round"/>
+          <circle cx="184" cy="276" r="11" fill="url(#g-brass)" stroke="#2b1408" stroke-width="2"/>
+          <path d="M178 270l12 12M190 270l-12 12" stroke="#6a4719" stroke-width="2"/>
+          <!-- рама с окном под барабан -->
+          <path fill-rule="evenodd" d="M168 176C166 130 180 96 212 83H340V198C340 208 332 213 322 213L256 216C246 217 242 226 236 236L176 212C169 202 168 190 168 176ZM216 95V190H326V95Z" fill="url(#g-frame)" stroke="#15110e" stroke-width="2.5"/>
+          <path d="M206 91C188 100 176 122 174 150M214 87H336" fill="none" stroke="#f3d899" stroke-width="2" opacity=".35" stroke-linecap="round"/>
+          <circle cx="196" cy="186" r="6" fill="#6d665d" stroke="#15110e" stroke-width="2"/>
+          <path d="M192 186h8" stroke="#15110e" stroke-width="2"/>
+          <circle cx="330" cy="202" r="4" fill="#6d665d" stroke="#15110e" stroke-width="1.5"/>
+          <!-- вспышка -->
+          <g id="gun-flash" opacity="0">
+            <circle r="78" fill="url(#g-flash)"/>
+            <path d="M0 -13L46 -44L34 -15L112 -22L50 0L112 22L34 15L46 44L0 13Z" fill="#fff3c9"/>
+          </g>
+          <circle id="gun-muzzle" cx="608" cy="111" r="1" fill="none"/>
+        </g>
+      </svg>
+
+      <div class="scene-mid">
+        <p id="scene-note" class="scene-note"></p>
+        <div id="result" class="result" role="status">
+          <span id="result-word" class="result-word"></span>
+          <span id="result-text" class="result-text"></span>
+        </div>
+      </div>
+
+      <svg id="scene-drum" class="drum scene-drum" viewBox="-104 -112 208 216" aria-hidden="true" focusable="false"></svg>
+
+      <div id="scene-actions" class="scene-actions">
+        <button id="fire-cancel" class="btn btn-quiet btn-big" type="button">Отмена</button>
+        <button id="fire" class="btn btn-red btn-big" type="button">Выстрелить</button>
+        <button id="fire-next" class="btn btn-brass btn-big" type="button" hidden>Продолжить</button>
+      </div>
+    </div>
+    <div id="scene-flash" class="scene-flash" aria-hidden="true"></div>
+  </div>
+
+  <!-- ПОДТВЕРЖДЕНИЕ -->
+  <div id="confirm" class="overlay confirm" role="alertdialog" aria-modal="true" aria-labelledby="confirm-title" aria-describedby="confirm-text" tabindex="-1" hidden>
+    <div class="sheet sheet-small">
+      <h2 id="confirm-title">Завершить игру?</h2>
+      <p id="confirm-text">Партия закончится без победителя. Вернуться к ней не получится. Имена и настройки останутся в лобби.</p>
+      <div class="sheet-foot sheet-foot-pair">
+        <button id="confirm-no" class="btn btn-quiet btn-big" type="button">Играть дальше</button>
+        <button id="confirm-yes" class="btn btn-red btn-big" type="button">Завершить</button>
+      </div>
+    </div>
+  </div>
+
+  <canvas id="fx" class="fx" aria-hidden="true"></canvas>
+
+  <noscript><p class="notice">Для игры нужен включённый JavaScript.</p></noscript>
+</body>
+</html>
